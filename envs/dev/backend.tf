@@ -13,7 +13,7 @@ terraform {
     key          = "envs/dev/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
-    use_lockfile = true  # le verrou : pas de table supplémentaire nécessaire
+    use_lockfile = true # le verrou : pas de table supplémentaire nécessaire
   }
 }
 
