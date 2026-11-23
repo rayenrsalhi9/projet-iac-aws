@@ -1,0 +1,45 @@
+#cloud-config
+package_update: true
+packages:
+  - nodejs
+  - npm
+
+write_files:
+  - path: /opt/shop/server.js
+    encoding: b64
+    content: ${server_js_b64}
+  - path: /opt/shop/package.json
+    encoding: b64
+    content: ${package_json_b64}
+  - path: /etc/shop.env
+    permissions: "0600"
+    content: |
+      PORT=${app_port}
+      DB_HOST=${db_host}
+      DB_PORT=5432
+      DB_NAME=${db_name}
+      DB_USER=${db_username}
+      DB_PASSWORD=${db_password}
+  - path: /etc/systemd/system/shop.service
+    content: |
+      [Unit]
+      Description=Boutique API
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      WorkingDirectory=/opt/shop
+      EnvironmentFile=/etc/shop.env
+      ExecStart=/usr/bin/node /opt/shop/server.js
+      Restart=always
+      RestartSec=5
+      User=ubuntu
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - cd /opt/shop && npm install --omit=dev
+  - chown -R ubuntu:ubuntu /opt/shop
+  - systemctl daemon-reload
+  - systemctl enable --now shop
