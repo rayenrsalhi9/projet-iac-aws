@@ -1,0 +1,48 @@
+name: Terraform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: fmt (mise en forme)
+        run: terraform fmt -check -recursive
+
+      - name: validate (syntaxe)
+        run: |
+          for dir in bootstrap envs/dev; do
+            echo "== $dir =="
+            terraform -chdir=$dir init -backend=false
+            terraform -chdir=$dir validate
+          done
+
+      - name: Installer tflint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: tflint (bonnes pratiques)
+        run: |
+          tflint --init
+          tflint --recursive --minimum-failure-severity=error
+
+  scan-securite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Checkov (scan de securite, informatif)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          soft_fail: true
